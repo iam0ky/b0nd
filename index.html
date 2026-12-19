@@ -1,196 +1,240 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Bond interest calculator: coupon, TDS, actual-day payout schedule, YTM and financial-year totals.">
-<style>
-:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-img{max-width:100%}
-[hidden]{display:none!important}
-</style>
 <title>Bond Interest Calculator</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="claude:search" content="A bond and NCD interest calculator for Indian investors. Enter face value, price, coupon, payout frequency, dates, TDS and tax slab to see each interest payment, the amount credited after TDS, a financial-year summary and the yield implied by the price. Calm white or near-black page with Verdana text and serif headings, one blue for actions and red for amounts to pay.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Bond interest calculator: coupon, TDS, actual-day payout schedule, YTM and financial-year totals.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&display=swap">
 <style>
-/* Layout: inputs panel left, results ledger right; stacks on phone */
+/* MyDesignUI tokens. Layout: full-width bands divided by hairlines, one column of sections, grids stack under 700px. */
 :root{
-  --bg:#f5f6f4; --panel:#ffffff; --fg:#1b2420; --muted:#5d6b64; --line:#dde3df;
-  --accent:#1f6f52; --accent-soft:#e3f0ea; --neg:#b4452f;
-  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --surface:#ffffff; --surface-soft:#f5f6f8; --ink:#10131a; --ink-muted:#5b6170; --line:#e3e5ea;
+  --action:#0b4f8a; --on-action:#ffffff; --attention:#c1121f; --success:#2d6a3e;
+  --font-serif:Literata,Georgia,serif; --font-sans:Verdana,"DejaVu Sans",Tahoma,sans-serif; --font-mono:ui-monospace,Menlo,monospace;
+  --radius-sm:6px; --radius-md:8px; --radius-lg:12px; --radius-pill:99px;
+  --content-max:1240px; --target-min:44px;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121815; --panel:#1a221e; --fg:#e4ebe7; --muted:#9aa9a1; --line:#2c3732;
-  --accent:#5cc49a; --accent-soft:#1d3329; --neg:#f08a72; color-scheme:dark}}
+  --surface:#0f1217; --surface-soft:#161a22; --ink:#e7e9ee; --ink-muted:#9aa1b0; --line:#262b35;
+  --action:#6aa7e0; --on-action:#0f1217; --attention:#ff6b74; --success:#5fb37a; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#121815; --panel:#1a221e; --fg:#e4ebe7; --muted:#9aa9a1; --line:#2c3732;
-  --accent:#5cc49a; --accent-soft:#1d3329; --neg:#f08a72; color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
-.wrap{max-width:1040px;margin:0 auto;padding-block:28px 48px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font-size:1.6rem;font-weight:600;margin:0;text-wrap:balance}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
-.sub{color:var(--muted);margin:0 0 24px;max-width:65ch}
-.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
-@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
-.fields{display:grid;gap:14px}
-label{display:block;font-size:.78rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
-.in{display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
-.in:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.in span{padding:0 10px;color:var(--muted);font-family:var(--mono);font-size:.9rem}
-input,select{flex:1;min-width:0;width:100%;box-sizing:border-box;text-overflow:ellipsis;border:0;background:transparent;color:var(--fg);font:500 1rem var(--mono);padding:9px 10px;outline:none}
-select{font-family:var(--sans);cursor:pointer}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.fields>*,.row2>*{min-width:0}
-.in{min-width:0;box-sizing:border-box;width:100%}
-@media (max-width:340px){.row2{grid-template-columns:minmax(0,1fr)}}
-.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
-.sect{margin:0 0 6px;font-size:.78rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
-.results{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-.results>*,.grid>*{min-width:0}
-.big{overflow-wrap:anywhere}
-.head{display:flex;flex-wrap:wrap;gap:24px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:8px}
-.head div{min-width:0}
-.big{font:500 1.7rem var(--mono);font-variant-numeric:tabular-nums}
-.big.acc{color:var(--accent)}
-.cap{font-size:.8rem;color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:0}
-td:last-child{text-align:right;font-family:var(--mono);white-space:nowrap;padding-left:12px}
-td small{display:block;color:var(--muted);font-size:.78rem}
-.neg{color:var(--neg)} .pos{color:var(--accent)}
-.note{background:var(--accent-soft);border-radius:8px;padding:12px 14px;font-size:.88rem}
-.note p{margin:0 0 6px} .note p:last-child{margin:0}
-.schedhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
-.schedhead .sect{margin:0}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg button{border:0;background:transparent;color:var(--muted);font:500 .82rem var(--sans);padding:6px 12px;cursor:pointer}
-.seg button.on{background:var(--accent-soft);color:var(--accent)}
-.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.scroll{overflow:auto;max-height:420px}
-table.sched{min-width:460px;font-size:.88rem}
-table.sched th{position:sticky;top:0;background:var(--panel);text-align:right;font-weight:500;font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:6px 0 6px 12px;border-bottom:1px solid var(--line)}
-table.sched th:first-child,table.sched td:first-child{text-align:left;padding-left:0}
-table.sched td{text-align:right;font-family:var(--mono);padding:7px 0 7px 12px;white-space:nowrap}
-table.sched tr.red td{background:var(--accent-soft)}
-table.sched tr.tot td{font-weight:600;border-top:2px solid var(--line)}
-</style>
+  --surface:#0f1217; --surface-soft:#161a22; --ink:#e7e9ee; --ink-muted:#9aa1b0; --line:#262b35;
+  --action:#6aa7e0; --on-action:#0f1217; --attention:#ff6b74; --success:#5fb37a; color-scheme:dark}
 
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.55 var(--font-sans);overflow-x:clip}
+h1,h2{font-family:var(--font-serif)}
+[hidden]{display:none!important}
+.band{padding-block:clamp(24px,3.5vw,48px);
+  padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.sec{border-bottom:1px solid var(--line)}
+.wrap{max-width:var(--content-max);margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:600;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:600;text-wrap:balance}
+h3{font-size:15px;font-weight:700;margin:0}
+p{margin:0}
+.mute{color:var(--ink-muted);font-size:14px}
+.lede{max-width:65ch}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+
+/* Buttons */
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:var(--target-min);padding:0 18px;border-radius:var(--radius-md);border:1px solid var(--action);background:var(--action);color:var(--on-action);cursor:pointer}
+button.ghost{background:transparent;color:var(--action)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+button.theme-btn{width:var(--target-min);padding:0;display:inline-grid;place-items:center;font:22px/1 system-ui,sans-serif;flex:none}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* Form fields */
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 32px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:16px;align-content:start}
+legend{padding:0;margin-bottom:12px;font-weight:700}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.set label,.field{font-size:14px;color:var(--ink-muted);display:grid;gap:4px;align-content:start}
+.full{grid-column:1/-1}
+input,select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);width:100%}
+input{font-variant-numeric:tabular-nums}
+.help{font-size:13px;line-height:1.4;color:var(--ink-muted)}
+.help.bad{color:var(--attention)}
+@media(max-width:1000px){.groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.groups{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.set{grid-template-columns:minmax(0,1fr)}}
+
+/* Stat grid */
+.stats{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:32px}
+.stat{background:var(--surface);padding:14px 16px}
+.stat span{display:block;font-size:13px;color:var(--ink-muted)}
+.stat strong{display:block;font-size:clamp(20px,2.2vw,26px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat small{display:block;font-size:13px;color:var(--ink-muted);margin-top:2px}
+.stat.bad strong{color:var(--attention)}
+.stat.ok strong{color:var(--action)}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:460px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:20px}}
+
+/* Data tables */
+.ledgers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+@media(max-width:860px){.ledgers{grid-template-columns:minmax(0,1fr)}}
+.ledgers h3{margin-bottom:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:700;color:var(--ink-muted);border-bottom:2px solid var(--ink);padding:8px 10px;white-space:nowrap}
+th.n{text-align:right}
+td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--ink-muted);font-size:13px}
+.ledger td:first-child,.ledger th:first-child{padding-left:0}
+.ledger td:last-child,.ledger th:last-child{padding-right:0}
+.bad{color:var(--attention)} .ok{color:var(--action)}
+table.sched{min-width:560px}
+table.sched td{white-space:nowrap}
+tr.soft td{background:var(--surface-soft)}
+tr.tot td{font-weight:700;border-top:1px solid var(--ink);border-bottom:0}
+tr.note td{color:var(--ink-muted);font-size:13px;white-space:normal}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:var(--radius-pill);border:1px solid currentColor;white-space:nowrap;color:var(--ink-muted);vertical-align:1px}
+.tag.ok{color:var(--action)}
+
+/* Notes panel */
+.notes{padding:16px 18px;border-radius:var(--radius-lg);background:var(--surface-soft);display:grid;gap:8px;max-width:80ch}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <h1>Bond Interest Calculator</h1>
-    <div class="seg" id="theme" role="group" aria-label="Theme">
-      <button type="button" data-t="system" aria-pressed="true">Auto</button>
-      <button type="button" data-t="light" aria-pressed="false">Light</button>
-      <button type="button" data-t="dark" aria-pressed="false">Dark</button>
-    </div>
-  </div>
-  <p class="sub">Enter the bond's terms to see the coupon you'll receive, what lands in your bank after TDS, and the real return implied by the YTM and your purchase price. The figures loaded are an example.</p>
 
-  <div class="grid">
-    <form class="panel fields" id="f" autocomplete="off">
-      <p class="sect">Bond terms</p>
-      <div class="row2">
-        <div><label for="fv">Face value</label><div class="in"><span>₹</span><input id="fv" type="number" min="0" step="any" value="1000"></div></div>
-        <div><label for="qty">No. of bonds</label><div class="in"><input id="qty" type="number" min="0" step="1" value="100"></div></div>
-      </div>
-      <div><label for="price">Purchase price per bond</label><div class="in"><span>₹</span><input id="price" type="number" min="0" step="any" value="1015"></div>
-        <div class="hint">Use the face value if bought at par.</div></div>
-      <div class="row2">
-        <div><label for="cr">Coupon rate</label><div class="in"><input id="cr" type="number" min="0" step="any" value="9.25"><span>%</span></div></div>
-        <div><label for="freq">Payout</label><div class="in"><select id="freq">
-          <option value="12">Monthly</option><option value="4">Quarterly</option>
-          <option value="2">Half-yearly</option><option value="1" selected>Annual</option></select></div></div>
-      </div>
-      <div><label for="ytm">YTM</label><div class="in"><input id="ytm" type="number" min="0" step="any" value="8.75"><span>%</span></div></div>
-      <div class="row2">
-        <div><label for="sd">Start date</label><div class="in"><input id="sd" type="date" value="2026-11-12"></div></div>
-        <div><label for="md">Maturity date</label><div class="in"><input id="md" type="date" value="2029-11-12"></div></div>
-      </div>
-      <div class="row2">
-        <div><label for="pday">Interest paid on</label><div class="in"><select id="pday"></select></div></div>
-        <div id="pmonwrap"><label for="pmon" id="pmonlbl">In months</label><div class="in"><select id="pmon"></select></div></div>
-      </div>
-      <div class="hint" id="o_dates">Start = the date you buy (settlement). Payout dates are counted back from maturity.</div>
-      <p class="sect" style="margin-top:6px">Tax</p>
-      <div class="row2">
-        <div><label for="tds">TDS</label><div class="in"><input id="tds" type="number" min="0" max="100" step="any" value="10"><span>%</span></div></div>
-        <div><label for="slab">Your slab</label><div class="in"><select id="slab">
-          <option value="0">0%</option><option value="5">5%</option><option value="10">10%</option>
-          <option value="15">15%</option><option value="20">20%</option><option value="25">25%</option>
-          <option value="30" selected>30%</option></select></div></div>
-      </div>
-      <div class="hint">Slab is applied as-is, without cess or surcharge.</div>
-      <p class="sect" style="margin-top:6px">Interest calculation</p>
-      <div class="row2">
-        <div><label for="dc">Day count</label><div class="in"><select id="dc">
-          <option value="equal">Equal payouts</option>
-          <option value="a365">Actual/365</option>
-          <option value="aa" selected>Actual/Actual</option></select></div></div>
-        <div><label for="rnd">Rounding</label><div class="in"><select id="rnd">
-          <option value="up" selected>Net rounded up</option>
-          <option value="rupee">Nearest ₹1</option>
-          <option value="none">None</option></select></div></div>
-      </div>
-      <div class="hint">"Net rounded up" keeps gross and TDS in paise and rounds the amount credited up to the next rupee, as many brokers do. Most Indian NCDs and bonds use Actual/Actual: each payout = face value × rate × days in the period ÷ 365, or ÷ 366 if the period includes 29 Feb. "Equal payouts" splits the yearly coupon evenly.</div>
+<header class="band sec">
+  <div class="wrap head">
+    <div>
+      <h1>Bond Interest Calculator</h1>
+      <p class="mute lede">Enter a bond's terms to see each interest payment, the TDS cut, what reaches your bank and the real return at your price. The figures loaded are an example.</p>
+    </div>
+    <button type="button" class="ghost theme-btn" id="themeBtn" aria-label="Theme: Auto. Click to switch" title="Theme: Auto (follows your device)">◐</button>
+  </div>
+</header>
+
+<section class="band sec">
+  <div class="wrap">
+    <div class="sechead"><div><h2>Enter the bond's terms</h2><p class="mute">Results update as you type.</p></div></div>
+    <form id="f" autocomplete="off" class="groups">
+      <fieldset>
+        <legend>Bond</legend>
+        <div class="set">
+          <label>Face value per bond (₹)<input id="fv" type="number" min="0" step="any" value="1000" inputmode="decimal"></label>
+          <label>No. of bonds<input id="qty" type="number" min="0" step="1" value="100" inputmode="numeric"></label>
+          <label class="full">Purchase price per bond (₹)<input id="price" type="number" min="0" step="any" value="1015" inputmode="decimal"><span class="help">Use the face value if bought at par.</span></label>
+          <label>Coupon rate (%)<input id="cr" type="number" min="0" step="any" value="9.25" inputmode="decimal"></label>
+          <label>YTM (%)<input id="ytm" type="number" min="0" step="any" value="8.75" inputmode="decimal"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Dates and payouts</legend>
+        <div class="set">
+          <label>Start date<input id="sd" type="date" value="2026-11-12"></label>
+          <label>Maturity date<input id="md" type="date" value="2029-11-12"></label>
+          <label>Payout<select id="freq">
+            <option value="12">Monthly</option><option value="4">Quarterly</option>
+            <option value="2">Half-yearly</option><option value="1" selected>Annual</option></select></label>
+          <label>Interest paid on<select id="pday"></select></label>
+          <label class="full" id="pmonwrap"><span id="pmonlbl">In months</span><select id="pmon"></select></label>
+          <p class="help full" id="o_dates">Start is the date you buy (settlement).</p>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Tax and rounding</legend>
+        <div class="set">
+          <label>TDS (%)<input id="tds" type="number" min="0" max="100" step="any" value="10" inputmode="decimal"></label>
+          <label>Your slab<select id="slab">
+            <option value="0">0%</option><option value="5">5%</option><option value="10">10%</option>
+            <option value="15">15%</option><option value="20">20%</option><option value="25">25%</option>
+            <option value="30" selected>30%</option></select></label>
+          <label>Day count<select id="dc">
+            <option value="equal">Equal payouts</option>
+            <option value="a365">Actual/365</option>
+            <option value="aa" selected>Actual/Actual</option></select></label>
+          <label>Rounding<select id="rnd">
+            <option value="up" selected>Net rounded up</option>
+            <option value="rupee">Nearest ₹1</option>
+            <option value="none">None</option></select></label>
+          <p class="help full">Actual/Actual pays face value × rate × days in the period ÷ 365, or ÷ 366 when the period includes 29 Feb. "Net rounded up" keeps gross and TDS in paise and rounds the credit up to the next rupee, as many brokers do. Slab is applied without cess or surcharge.</p>
+        </div>
+      </fieldset>
     </form>
+  </div>
+</section>
 
-    <div class="results">
-      <section class="panel">
-        <div class="head">
-          <div><div class="cap" id="o_netcap">Credited to bank, next payout</div><div class="big acc" id="o_netper">–</div></div>
-          <div><div class="cap">Gross coupon, per year</div><div class="big" id="o_gross">–</div></div>
-        </div>
-        <table>
-          <tr><td>Holding period<small id="o_days"></small></td><td id="o_tenure"></td></tr>
-          <tr><td>Payouts you'll receive<small id="o_next"></small></td><td id="o_npay"></td></tr>
-          <tr><td><span id="o_gplabel">Gross coupon per payout</span><small id="o_freqtxt"></small></td><td id="o_grossper"></td></tr>
-                    <tr><td><span id="o_tdlabel">TDS deducted per payout</span><small>Shows in Form 26AS / AIS, claimed against your tax</small></td><td id="o_tdsper"></td></tr>
-          <tr><td>Net credited per year<small>Yearly coupon after TDS</small></td><td id="o_netyr"></td></tr>
-          <tr><td>Tax you actually owe on coupon per year<small>At your slab, on the gross coupon</small></td><td id="o_taxyr"></td></tr>
-          <tr><td>Extra to pay (or refund) at filing, per year<small>Slab tax minus TDS already cut</small></td><td id="o_bal"></td></tr>
+<section class="band sec">
+  <div class="wrap">
+    <div class="sechead"><div><h2>Check what you'll receive</h2><p class="mute" id="o_sum"></p></div></div>
+    <div class="stats" style="--n:6">
+      <div class="stat ok"><span>Next credit to bank</span><strong id="s_net">–</strong><small id="s_netd"></small></div>
+      <div class="stat"><span>Gross coupon a year</span><strong id="s_gross">–</strong><small>before TDS</small></div>
+      <div class="stat"><span>Payouts</span><strong id="s_npay">–</strong><small id="s_freq"></small></div>
+      <div class="stat"><span>Total coupons</span><strong id="s_totc">–</strong><small>gross, to maturity</small></div>
+      <div class="stat"><span>YTM at your price</span><strong id="s_impl">–</strong><small id="s_implq"></small></div>
+      <div class="stat" id="s_balwrap"><span id="s_ball">Tax to pay a year</span><strong id="s_bal">–</strong><small>at filing, after TDS</small></div>
+    </div>
+
+    <div class="ledgers">
+      <div>
+        <h3>Interest and tax</h3>
+        <table class="ledger">
+          <tr><th>Item</th><th class="n">Amount</th></tr>
+          <tr><td>Holding period<small id="o_days"></small></td><td class="n" id="o_tenure"></td></tr>
+          <tr><td>Payouts you'll receive<small id="o_next"></small></td><td class="n" id="o_npay"></td></tr>
+          <tr><td><span id="o_gplabel">Gross coupon per payout</span><small id="o_freqtxt"></small></td><td class="n" id="o_grossper"></td></tr>
+          <tr><td><span id="o_tdlabel">TDS deducted per payout</span><small>Shows in Form 26AS / AIS, claimed against your tax</small></td><td class="n" id="o_tdsper"></td></tr>
+          <tr><td>Net credited per year<small>Yearly coupon after TDS</small></td><td class="n" id="o_netyr"></td></tr>
+          <tr><td>Tax you owe on the coupon per year<small>At your slab, on the gross coupon</small></td><td class="n" id="o_taxyr"></td></tr>
+          <tr><td>Extra to pay or refund at filing, per year<small>Slab tax minus TDS already cut</small></td><td class="n" id="o_bal"></td></tr>
         </table>
-      </section>
-
-      <section class="panel">
-        <p class="sect">Real return</p>
-        <table>
-          <tr><td>Amount invested<small>Price × bonds</small></td><td id="o_inv"></td></tr>
-          <tr><td>Current yield<small>Annual coupon ÷ amount invested</small></td><td id="o_cy"></td></tr>
-          <tr><td>Return per year at your YTM<small>Amount invested × YTM</small></td><td id="o_ytmret"></td></tr>
-          <tr><td>YTM implied by your price<small>Check against the YTM you were quoted</small></td><td id="o_impl"></td></tr>
-          <tr><td>Total coupons till maturity (gross)<small>Sum of every payout in the schedule</small></td><td id="o_totc"></td></tr>
-          <tr><td>Gain / loss at redemption<small>Face value back minus price paid</small></td><td id="o_cg"></td></tr>
-          <tr><td>Net rupee gain to maturity, pre-tax</td><td id="o_tot"></td></tr>
-          <tr><td>Approx. post-tax yield<small>YTM × (1 − slab)</small></td><td id="o_pt"></td></tr>
+      </div>
+      <div>
+        <h3>Real return</h3>
+        <table class="ledger">
+          <tr><th>Measure</th><th class="n">Value</th></tr>
+          <tr><td>Amount invested<small>Price × bonds</small></td><td class="n" id="o_inv"></td></tr>
+          <tr><td>Current yield<small>Annual coupon ÷ amount invested</small></td><td class="n" id="o_cy"></td></tr>
+          <tr><td>Return per year at your YTM<small>Amount invested × YTM</small></td><td class="n" id="o_ytmret"></td></tr>
+          <tr><td>YTM implied by your price<small>Check against the YTM you were quoted</small></td><td class="n" id="o_impl"></td></tr>
+          <tr><td>Total coupons till maturity<small>Gross, sum of every payout in the schedule</small></td><td class="n" id="o_totc"></td></tr>
+          <tr><td>Gain or loss at redemption<small>Face value back minus price paid</small></td><td class="n" id="o_cg"></td></tr>
+          <tr><td>Net gain to maturity<small>Pre-tax</small></td><td class="n" id="o_tot"></td></tr>
+          <tr><td>Approx. post-tax yield<small>YTM × (1 − slab)</small></td><td class="n" id="o_pt"></td></tr>
         </table>
-      </section>
-
-      <section class="panel">
-        <div class="schedhead">
-          <p class="sect">Payout schedule</p>
-          <div class="seg" role="tablist">
-            <button type="button" id="v_each" class="on" aria-pressed="true">Each payout</button>
-            <button type="button" id="v_fy" aria-pressed="false">By financial year</button>
-          </div>
-        </div>
-        <div class="scroll"><table class="sched" id="o_sched"></table></div>
-      </section>
-
-      <div class="note" id="o_note"></div>
+      </div>
     </div>
   </div>
-</div>
+</section>
+
+<section class="band sec">
+  <div class="wrap">
+    <div class="sechead">
+      <div><h2>Review the payout schedule</h2><p class="mute">Match these dates and amounts against your broker's statement.</p></div>
+      <div class="act" role="group" aria-label="Schedule view">
+        <button type="button" id="v_each" aria-pressed="true">Each payout</button>
+        <button type="button" id="v_fy" class="ghost" aria-pressed="false">By financial year</button>
+      </div>
+    </div>
+    <div class="scroll"><table class="sched" id="o_sched"></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="sechead"><div><h2>Read the notes on this bond</h2></div></div>
+    <div class="notes" id="o_note"></div>
+  </div>
+</section>
 
 <script>
 const $=id=>document.getElementById(id);
 const inr=v=>(v<0?"−":"")+"₹"+Math.abs(v).toLocaleString("en-IN",{maximumFractionDigits:2,minimumFractionDigits:2});
+const inr0=v=>(v<0?"−":"")+"₹"+Math.abs(Math.round(v)).toLocaleString("en-IN");
 const pct=v=>isFinite(v)?v.toFixed(2)+"%":"–";
 const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};
 const FREQ={12:"Monthly, 12 a year",4:"Quarterly, 4 a year",2:"Half-yearly, 2 a year",1:"Annual, once a year"};
@@ -201,9 +245,8 @@ function addMonths(t,m){const d=new Date(t),day=d.getUTCDate();
   const last=new Date(Date.UTC(r.getUTCFullYear(),r.getUTCMonth()+1,0)).getUTCDate();
   r.setUTCDate(Math.min(day,last));return r.getTime()}
 const fmtD=t=>new Date(t).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-// coupon periods after start. Coupons fall on day `day` of month `mon` (+ every step months).
-// Coupons on or before the start date belong to the seller, so the first one counted is the next after start.
-// If the last coupon date falls before maturity, a short final period ends on maturity.
+// Coupons fall on day `day` of month `mon` (+ every step months). Coupons on or before the start date
+// belong to the seller. If the last coupon date falls before maturity, a short final period ends on maturity.
 const dateOn=(y,mo,day)=>{const last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();return Date.UTC(y,mo,Math.min(day,last))};
 function schedule(s,m,f,day,mon){const out=[];if(s==null||m==null||m<=s)return out;
   const step=12/f, md=new Date(m);
@@ -219,7 +262,6 @@ function schedule(s,m,f,day,mon){const out=[];if(s==null||m==null||m<=s)return o
 const isLeap=y=>(y%4===0&&y%100!==0)||y%400===0;
 function hasFeb29(a,b){for(let y=new Date(a).getUTCFullYear();y<=new Date(b).getUTCFullYear();y++){
   if(isLeap(y)){const t=Date.UTC(y,1,29);if(t>a&&t<=b)return true}}return false}
-// one row per payout: period start, days, gross, tds, net
 function buildPayouts(periods,f,annual,tdsPct,dc,rnd){
   const R=v=>rnd==="rupee"?Math.round(v):v;
   const fin=(g,t)=>rnd==="up"?{g,t,n:Math.ceil(g-t-1e-9)}:{g:R(g),t:R(R(g)*tdsPct/100),n:R(g)-R(R(g)*tdsPct/100)};
@@ -228,7 +270,6 @@ function buildPayouts(periods,f,annual,tdsPct,dc,rnd){
     if(dc==="equal") g=broken?annual/f*(d-prev)/full:annual/f;
     else g=annual*days/(dc==="a365"?365:(hasFeb29(prev,d)?366:365));
     const o=fin(g,g*tdsPct/100);return {d,prev,days,...o,broken}})}
-
 // YTM (nominal, compounded at payout frequency) from actual cash flows
 function impliedYtm(price,fv,f,s,pays){
   if(!(price>0)||!(fv>0)||!pays.length) return NaN;
@@ -240,7 +281,7 @@ function impliedYtm(price,fv,f,s,pays){
 }
 
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-(function(){const s=$("pday");s.innerHTML='<option value="">Same day as maturity</option>'+
+(function(){const s=$("pday");s.innerHTML='<option value="">Maturity day</option>'+
   Array.from({length:31},(_,i)=>{const d=i+1,suf=(d%10===1&&d!==11)?"st":(d%10===2&&d!==12)?"nd":(d%10===3&&d!==13)?"rd":"th";
     return `<option value="${d}">${d}${suf}${d>=29?" (or month end)":""}</option>`}).join("")})();
 let lastStep=null;
@@ -252,12 +293,13 @@ function syncPayMonths(f,m){const step=12/f,w=$("pmonwrap"),sel=$("pmon");
   sel.innerHTML=Array.from({length:step},(_,i)=>{const ms=[];for(let x=i;x<12;x+=step)ms.push(MON[x]);
     return `<option value="${i}"${i===def?" selected":""}>${ms.join(", ")}</option>`}).join("");}
 
-// theme: Auto follows the device; Light/Dark override and are remembered in this browser
-function applyTheme(m){const r=document.documentElement;if(m==="system")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
-  document.querySelectorAll("#theme button").forEach(b=>{const on=b.dataset.t===m;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
-let savedTheme="system";try{savedTheme=localStorage.getItem("bond-theme")||"system"}catch(e){}
-applyTheme(savedTheme);
-document.querySelectorAll("#theme button").forEach(b=>b.addEventListener("click",()=>{applyTheme(b.dataset.t);try{localStorage.setItem("bond-theme",b.dataset.t)}catch(e){}}));
+// Theme toggle: cycles Auto → Light → Dark, remembered in this browser
+const TH={auto:["\u25D0","Auto (follows your device)"],light:["\u2600\uFE0E","Light"],dark:["\u263E\uFE0E","Dark"]},THK=["auto","light","dark"];
+function applyTheme(t){const r=document.documentElement;if(t==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",t);
+  const b=$("themeBtn");b.textContent=TH[t][0];b.title="Theme: "+TH[t][1]+". Click to switch";b.setAttribute("aria-label",b.title)}
+let theme="auto";try{const s=localStorage.getItem("bond-theme");if(s==="light"||s==="dark")theme=s}catch(e){}
+applyTheme(theme);
+$("themeBtn").addEventListener("click",()=>{theme=THK[(THK.indexOf(theme)+1)%3];applyTheme(theme);try{localStorage.setItem("bond-theme",theme)}catch(e){}});
 
 function calc(){
   const fv=num("fv"),q=num("qty"),price=num("price")||fv,cr=num("cr"),f=+$("freq").value,
@@ -265,11 +307,11 @@ function calc(){
   const s=parseD($("sd").value),m=parseD($("md").value);
   const days=(s!=null&&m!=null)?Math.max(0,(m-s)/DAY):0, yrs=days/365;
   syncPayMonths(f,m);
-  const pday=+$("pday").value, ipd=pday||null;
+  const pday=+$("pday").value;
   const periods=schedule(s,m,f,pday,+$("pmon").value), dates=periods.map(p=>p.d), npay=dates.length;
   const badDates=s!=null&&m!=null&&m<=s;
-  $("o_dates").textContent=badDates?`Maturity (${fmtD(m)}) is on or before the start date (${fmtD(s)}). Check the maturity year.`:(ipd==null?"Start = the date you buy (settlement). Payout dates are counted back from maturity.":"Start = the date you buy (settlement). Coupons on or before this date go to the seller; yours start from the next one.");
-  $("o_dates").className="hint"+(badDates?" neg":"");
+  $("o_dates").textContent=badDates?`Maturity (${fmtD(m)}) is on or before the start date (${fmtD(s)}). Check the maturity year.`:(pday?"Start is the date you buy (settlement). Coupons on or before it go to the seller; yours start from the next one.":"Start is the date you buy (settlement). Payout dates are counted back from maturity.");
+  $("o_dates").className="help full"+(badDates?" bad":"");
   const Y=Math.floor(days/365.25), remD=Math.round(days-Y*365.25);
   $("o_tenure").textContent=days?`${Y} yr ${remD} d`:"–";
   $("o_days").textContent=days?`${Math.round(days).toLocaleString("en-IN")} days ≈ ${yrs.toFixed(2)} years`:"Set both dates";
@@ -285,18 +327,27 @@ function calc(){
   const totC=pays.reduce((a,p)=>a+p.g,0), cg=(fv-price)*q, tot=totC+cg;
   const impl=impliedYtm(price,fv,f,s,pays.map(p=>({d:p.d,g:p.g/q||0})));
 
-  $("o_netcap").textContent=pays[0]?`Credited to bank, next payout (${fmtD(first.d)})`:"Credited to bank, per payout";
-  $("o_netper").textContent=inr(first.n); $("o_gross").textContent=inr(gross);
+  // stat tiles
+  $("s_net").textContent=inr(first.n); $("s_netd").textContent=pays[0]?"on "+fmtD(first.d):"set both dates";
+  $("s_gross").textContent=inr0(gross);
+  $("s_npay").textContent=npay; $("s_freq").textContent=FREQ[f].split(",")[0].toLowerCase();
+  $("s_totc").textContent=inr0(totC);
+  $("s_impl").textContent=pct(impl); $("s_implq").textContent="quoted "+pct(ytm);
+  $("s_ball").textContent=bal>=0?"Tax to pay a year":"Refund a year";
+  $("s_bal").textContent=inr0(Math.abs(bal)); $("s_balwrap").className="stat"+(bal>0?" bad":"");
+  $("o_sum").textContent=`${q.toLocaleString("en-IN")} bonds of ${inr0(fv)} at ${cr}%, ${FREQ[f].split(",")[0].toLowerCase()}.`;
+
+  // ledgers
   $("o_gplabel").textContent=varies?"Gross coupon, next payout":"Gross coupon per payout";
   $("o_tdlabel").textContent=varies?"TDS deducted, next payout":"TDS deducted per payout";
   $("o_freqtxt").textContent=FREQ[f]+(varies&&pays[0]?` · ${first.days}-day period, amount varies by days`:"");
   $("o_grossper").textContent=inr(first.g); $("o_tdsper").textContent=inr(-first.t);
   $("o_netyr").textContent=inr(gross*(1-tds/100)); $("o_taxyr").textContent=inr(taxYr);
-  const b=$("o_bal"); b.textContent=bal>=0?inr(bal)+" to pay":inr(-bal)+" refund"; b.className=bal>=0?"neg":"pos";
+  const b=$("o_bal"); b.textContent=bal>=0?inr(bal)+" to pay":inr(-bal)+" refund"; b.className="n"+(bal>0?" bad":bal<0?" ok":"");
   $("o_inv").textContent=inr(inv); $("o_cy").textContent=pct(cy);
   $("o_ytmret").textContent=inr(ytmRet); $("o_impl").textContent=pct(impl);
   $("o_totc").textContent=inr(totC);
-  const c=$("o_cg"); c.textContent=inr(cg); c.className=cg<0?"neg":cg>0?"pos":"";
+  const c=$("o_cg"); c.textContent=inr(cg); c.className="n"+(cg<0?" bad":cg>0?" ok":"");
   $("o_tot").textContent=inr(tot);
   $("o_pt").textContent=pct(ytm*(1-slab/100));
 
@@ -306,44 +357,45 @@ function calc(){
   else if(prem==="discount") msg+=`Your YTM sits above the ${cr}% coupon because you get ${inr(cg)} extra back at maturity.</p>`;
   else msg+=`Coupon rate and YTM should be about the same.</p>`;
   if(isFinite(impl)&&ytm&&Math.abs(impl-ytm)>0.25)
-    msg+=`<p>The quoted YTM (${pct(ytm)}) differs from the one implied by your price (${pct(impl)}). Check the price, dates or payout frequency. Accrued interest included in the quoted price can also cause this.</p>`;
-  msg+=`<p>Tax note: coupon is taxed at your slab. A redemption gain or loss has its own capital-gains treatment, which this estimate doesn't model.</p>`;
+    msg+=`<p class="bad">The quoted YTM (${pct(ytm)}) differs from the one implied by your price (${pct(impl)}). Check the price, dates or payout frequency. Accrued interest included in the quoted price can also cause this.</p>`;
   if(pays[0]&&s>first.prev){const acc=first.g*(s-first.prev)/(first.d-first.prev);
     if(acc>0.005) msg+=`<p>If you buy mid-period, you usually pay about ${inr(acc)} of accrued interest to the seller on top of the price, and get it back in the first coupon.</p>`;}
+  msg+=`<p class="mute">Coupon is taxed at your slab. A redemption gain or loss has its own capital-gains treatment, which this estimate doesn't model.</p>`;
   $("o_note").innerHTML=msg;
   renderSched(pays,fv*q,m,varies);
 }
 
 let view="each";
-function setView(v){view=v;for(const [id,k] of [["v_each","each"],["v_fy","fy"]]){const b=$(id);b.classList.toggle("on",k===v);b.setAttribute("aria-pressed",k===v)}calc()}
+function setView(v){view=v;for(const [id,k] of [["v_each","each"],["v_fy","fy"]]){const b=$(id);b.classList.toggle("ghost",k!==v);b.setAttribute("aria-pressed",k===v)}calc()}
 $("v_each").addEventListener("click",()=>setView("each"));
 $("v_fy").addEventListener("click",()=>setView("fy"));
 const fyOf=t=>{const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();const s=m>=3?y:y-1;return `FY ${s}-${String((s+1)%100).padStart(2,"0")}`};
 function renderSched(pays,principal,m,showDays){
   const el=$("o_sched");
-  if(!pays.length){el.innerHTML='<tr><td>Set a start and maturity date to see the schedule.</td></tr>';return}
+  if(!pays.length){el.innerHTML='<tr><td class="mute">Set a start and maturity date to see the schedule.</td></tr>';return}
   let rows="",G=0,T=0,N=0;
-  const dH=showDays?'<th>Days</th>':'', dD=v=>showDays?`<td>${v}</td>`:'';
+  const dH=showDays?'<th class="n">Days</th>':'', dD=v=>showDays?`<td class="n">${v}</td>`:'';
   if(view==="each"){
-    rows=`<tr><th>#</th><th>Date</th>${dH}<th>Gross</th><th>TDS</th><th>Net credited</th><th>Cumulative net</th></tr>`;
+    const cols=showDays?7:6;
+    rows=`<tr><th>#</th><th>Date</th>${dH}<th class="n">Gross</th><th class="n">TDS</th><th class="n">Net credited</th><th class="n">Cumulative net</th></tr>`;
     pays.forEach((p,i)=>{G+=p.g;T+=p.t;N+=p.n;
-      rows+=`<tr><td>${i+1}</td><td>${fmtD(p.d)}</td>${dD(p.days)}<td>${inr(p.g)}</td><td>${inr(-p.t)}</td><td>${inr(p.n)}</td><td>${inr(N)}</td></tr>`});
-    if(pays.some(p=>p.broken)) rows+=`<tr><td colspan="${showDays?7:6}" style="text-align:left;font-family:var(--sans);color:var(--muted);white-space:normal">Last payout covers a short period ending on the maturity date.</td></tr>`;
-    rows+=`<tr class="red"><td></td><td>${fmtD(m)}</td><td colspan="${showDays?3:2}" style="text-align:left;font-family:var(--sans)">Principal returned</td><td>${inr(principal)}</td><td>${inr(N+principal)}</td></tr>`;
-    rows+=`<tr class="tot"><td></td><td>Total</td>${showDays?'<td></td>':''}<td>${inr(G)}</td><td>${inr(-T)}</td><td>${inr(N)}</td><td></td></tr>`;
+      rows+=`<tr><td>${i+1}</td><td>${fmtD(p.d)}${p.broken?' <span class="tag">Short period</span>':''}</td>${dD(p.days)}<td class="n">${inr(p.g)}</td><td class="n">${inr(-p.t)}</td><td class="n">${inr(p.n)}</td><td class="n">${inr(N)}</td></tr>`});
+    if(pays.some(p=>p.broken)) rows+=`<tr class="note"><td colspan="${cols}">The last payout covers a short period ending on the maturity date.</td></tr>`;
+    rows+=`<tr class="soft"><td></td><td>${fmtD(m)} <span class="tag ok">Principal</span></td><td colspan="${showDays?3:2}"></td><td class="n">${inr(principal)}</td><td class="n">${inr(N+principal)}</td></tr>`;
+    rows+=`<tr class="tot"><td></td><td>Total interest</td>${showDays?'<td></td>':''}<td class="n">${inr(G)}</td><td class="n">${inr(-T)}</td><td class="n">${inr(N)}</td><td></td></tr>`;
   } else {
-    const fy=new Map();for(const p of pays){const k=fyOf(p.d);const o=fy.get(k)||{n:0,g:0,t:0};o.n++;o.g+=p.g;o.t+=p.t;fy.set(k,o)}
-    rows='<tr><th>Financial year</th><th>Payouts</th><th>Gross</th><th>TDS</th><th>Net credited</th></tr>';
-    for(const [k,o] of fy){G+=o.g;T+=o.t;N+=o.g-o.t;
-      rows+=`<tr><td>${k}</td><td>${o.n}</td><td>${inr(o.g)}</td><td>${inr(-o.t)}</td><td>${inr(o.g-o.t)}</td></tr>`}
-    rows+=`<tr class="red"><td>${fyOf(m)}</td><td style="font-family:var(--sans)">Principal</td><td colspan="2"></td><td>${inr(principal)}</td></tr>`;
-    rows+=`<tr class="tot"><td>Total</td><td>${pays.length}</td><td>${inr(G)}</td><td>${inr(-T)}</td><td>${inr(N)}</td></tr>`;
+    const fy=new Map();for(const p of pays){const k=fyOf(p.d);const o=fy.get(k)||{n:0,g:0,t:0,c:0};o.n++;o.g+=p.g;o.t+=p.t;o.c+=p.n;fy.set(k,o)}
+    rows='<tr><th>Financial year</th><th class="n">Payouts</th><th class="n">Gross</th><th class="n">TDS</th><th class="n">Net credited</th></tr>';
+    for(const [k,o] of fy){G+=o.g;T+=o.t;N+=o.c;
+      rows+=`<tr><td>${k}</td><td class="n">${o.n}</td><td class="n">${inr(o.g)}</td><td class="n">${inr(-o.t)}</td><td class="n">${inr(o.c)}</td></tr>`}
+    rows+=`<tr class="soft"><td>${fyOf(m)} <span class="tag ok">Principal</span></td><td colspan="3"></td><td class="n">${inr(principal)}</td></tr>`;
+    rows+=`<tr class="tot"><td>Total interest</td><td class="n">${pays.length}</td><td class="n">${inr(G)}</td><td class="n">${inr(-T)}</td><td class="n">${inr(N)}</td></tr>`;
   }
   el.innerHTML=rows;
 }
 $("f").addEventListener("input",calc); $("f").addEventListener("submit",e=>e.preventDefault());
 calc();
 </script>
-
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
